@@ -18,6 +18,8 @@ import urllib.parse
 import urllib.request
 
 LINKS_FILE = sys.argv[1] if len(sys.argv) > 1 else "links.csv"
+LOG_FILE = "dead-links.log"
+MAX_LOG_LINES = 200  # oldest entries are dropped beyond this
 TIMEOUT = 15
 HEADERS = {"User-Agent": "Mozilla/5.0 (RandomRedirect link checker)"}
 
@@ -60,7 +62,7 @@ def main():
         lines = f.read().splitlines()
 
     today = datetime.date.today().isoformat()
-    out, removed = [], 0
+    out, removed, log_entries = [], 0, []
     for i, line in enumerate(lines):
         stripped = line.strip()
         is_data = stripped and not stripped.startswith("#") and not (i == 0 and stripped.lower().startswith("url"))
@@ -74,13 +76,28 @@ def main():
             print("  DEAD:", reason)
             out.append(f"# removed {today} ({reason}): {line}")
             removed += 1
+            log_entries.append(f"{today}  removed  {reason:<20}  {url}")
         else:
             out.append(line)
 
     if removed:
         with open(LINKS_FILE, "w", encoding="utf-8") as f:
             f.write("\n".join(out) + "\n")
+        append_log(log_entries)
     print(f"Done. {removed} link(s) removed.")
+
+
+def append_log(entries):
+    """Adds entries to dead-links.log, keeping only the newest MAX_LOG_LINES."""
+    try:
+        with open(LOG_FILE, encoding="utf-8") as f:
+            lines = [l for l in f.read().splitlines() if l and not l.startswith("#")]
+    except FileNotFoundError:
+        lines = []
+    lines = (lines + entries)[-MAX_LOG_LINES:]
+    header = f"# Dead links removed by the daily check (newest last, max {MAX_LOG_LINES} entries)"
+    with open(LOG_FILE, "w", encoding="utf-8") as f:
+        f.write(header + "\n" + "\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

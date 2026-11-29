@@ -19,11 +19,12 @@ jobs:
 
       - name: Commit removals
         run: |
-          if git diff --quiet links.csv; then
+          if [ -z "$(git status --porcelain links.csv dead-links.log)" ]; then
             echo "All links OK."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -am "Remove dead links"
+            git add links.csv dead-links.log
+            git commit -m "Remove dead links"
             git push
           fi
