@@ -41,4 +41,8 @@ then visit http://localhost:8000.
 
 - **Images** (GIFs, PNGs, JPGs) are shown full-screen on the site itself instead of redirecting, so you skip Imgur's ad page. Tap for another.
 - **On every visit:** before redirecting, the page checks YouTube links (via their thumbnail) and image links (does the image load, or has Imgur replaced it with its "removed" placeholder?). A dead link is skipped and another one is picked. Other sites can't be checked from the browser, so they're always used.
-- **Once a day:** the *Remove dead links* GitHub Action (`.github/workflows/check-links.yml`) checks every link and comments out the ones that are clearly gone, e.g. `# removed 2026-11-25 (HTTP 404): https://…`. To restore one, delete the `# removed …: ` prefix. You can also run it by hand from the repo's **Actions** tab. Every removal is also recorded in `dead-links.log` (newest last, capped at 200 entries).
+- **Every morning:** the *Daily links update* GitHub Action (`.github/workflows/check-links.yml`) checks every link and comments out the ones that are clearly gone, e.g. `# removed 2026-11-25 (HTTP 404): https://…`. To restore one, delete the `# removed …: ` prefix. You can also run it by hand from the repo's **Actions** tab. Every removal is also recorded in `dead-links.log` (newest last, capped at 200 entries).
+
+## Daily weight shuffle
+
+Each morning (13:07 UTC, about 8 AM US Eastern) the same Action gives every active link a new random weight from 1, 1, 2, 3, 5, so a few images come up much more often that day. Paused and removed (`#`) lines are left alone. To change the time, edit the `cron` line in `.github/workflows/check-links.yml`.

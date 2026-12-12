@@ -1,15 +1,16 @@
-name: Remove dead links
+name: Daily links update
 
+# Every morning: remove dead links, then give the remaining links new random weights.
 on:
   schedule:
-    - cron: "17 9 * * *"   # once a day
+    - cron: "7 13 * * *"   # 13:07 UTC = about 8 AM US Eastern / 5 AM US Pacific
   workflow_dispatch:        # lets you run it by hand from the Actions tab
 
 permissions:
   contents: write
 
 jobs:
-  check:
+  update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,14 +18,18 @@ jobs:
       - name: Check links
         run: python3 scripts/check_links.py links.csv
 
-      - name: Commit removals
+      - name: Shuffle weights
+        run: python3 scripts/shuffle_weights.py links.csv
+
+      - name: Commit changes
         run: |
           if [ -z "$(git status --porcelain links.csv dead-links.log)" ]; then
-            echo "All links OK."
+            echo "Nothing changed."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add links.csv dead-links.log
-            git commit -m "Remove dead links"
+            git add links.csv
+            if [ -f dead-links.log ]; then git add dead-links.log; fi
+            git commit -m "Daily links update: dead-link check and new weights"
             git push
           fi
